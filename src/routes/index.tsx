@@ -1,12 +1,6 @@
 import { createFileRoute } from "@tanstack/react-router";
 import { useState } from "react";
 import { Check, Newspaper, Trophy, X } from "lucide-react";
-import voiceArt from "@/assets/features/voice.svg";
-import avatarsArt from "@/assets/features/avatars.svg";
-import namesArt from "@/assets/features/names.svg";
-import messagesArt from "@/assets/features/messages.svg";
-import friendsArt from "@/assets/features/friends.svg";
-import statisticsArt from "@/assets/features/statistics.svg";
 
 import { AuthAccount } from "@/components/auth/auth-account";
 import { ServerDirectory } from "@/components/servers/server-directory";
@@ -30,12 +24,12 @@ export const Route = createFileRoute("/")({
 });
 
 const features = [
-  { art: voiceArt, title: "Голосовые каналы", text: "Вход и выход, стримы, камера, мут и размут — вся голосовая активность в одной ленте." },
-  { art: avatarsArt, title: "История аватаров", text: "Сервис хранит историю изменения аватаров пользователей." },
-  { art: namesArt, title: "История ников", text: "Серверные и глобальные ники — вся история изменений." },
-  { art: messagesArt, title: "Удалённые сообщения", text: "Поиск по истории публичных серверов с фильтрами по дате и типу." },
-  { art: friendsArt, title: "Общие друзья", text: "Алгоритм находит, с кем чаще всего общается пользователь, и строит топ." },
-  { art: statisticsArt, title: "Статистика серверов", text: "График онлайна сервера и динамика активности участников." },
+  { art: "/feature-icons/voice.png", title: "Голосовые каналы", text: "Вход и выход, стримы, камера, мут и размут — вся голосовая активность в одной ленте." },
+  { art: "/feature-icons/avatars.png", title: "История аватаров", text: "Сервис хранит историю изменения аватаров пользователей." },
+  { art: "/feature-icons/names.png", title: "История ников", text: "Серверные и глобальные ники — вся история изменений." },
+  { art: "/feature-icons/messages.png", title: "Удалённые сообщения", text: "Поиск по истории публичных серверов с фильтрами по дате и типу." },
+  { art: "/feature-icons/friends.png", title: "Общие друзья", text: "Алгоритм находит, с кем чаще всего общается пользователь, и строит топ." },
+  { art: "/feature-icons/statistics.png", title: "Статистика серверов", text: "График онлайна сервера и динамика активности участников." },
 ];
 
 const highlights = [
