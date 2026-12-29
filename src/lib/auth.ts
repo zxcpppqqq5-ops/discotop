@@ -4,6 +4,13 @@ import { supabase } from "@/integrations/supabase/client";
 
 const NEXT_KEY = "discoTop.next";
 
+export function isSupabaseConfigured(): boolean {
+  return Boolean(
+    import.meta.env["VITE_SUPABASE_URL"] &&
+      import.meta.env["VITE_SUPABASE_PUBLISHABLE_KEY"],
+  );
+}
+
 /** Keep only same-origin relative paths, so a sign-in link can never send the user off-site. */
 export function sanitizeNext(raw: string | null | undefined): string | null {
   if (typeof raw !== "string" || raw.length === 0) return null;
@@ -32,8 +39,11 @@ export function takeNext(): string | null {
 
 export const sessionQueryOptions = queryOptions({
   queryKey: ["auth", "session"],
-  queryFn: async () => (await supabase.auth.getSession()).data.session,
-  enabled: typeof window !== "undefined",
+  queryFn: async () => {
+    if (!isSupabaseConfigured()) return null;
+    return (await supabase.auth.getSession()).data.session;
+  },
+  enabled: typeof window !== "undefined" && isSupabaseConfigured(),
   staleTime: Infinity,
   gcTime: Infinity,
 });
@@ -45,9 +55,9 @@ export function useSession() {
 export function useProfile(userId: string | undefined) {
   return useQuery({
     queryKey: ["auth", "profile", userId],
-    enabled: Boolean(userId) && typeof window !== "undefined",
+    enabled: Boolean(userId) && typeof window !== "undefined" && isSupabaseConfigured(),
     queryFn: async () => {
-      if (!userId) return null;
+      if (!userId || !isSupabaseConfigured()) return null;
       const { data, error } = await supabase
         .from("profiles")
         .select("display_name, avatar_url, email")
@@ -62,6 +72,7 @@ export function useProfile(userId: string | undefined) {
 
 /** Returns an error message when sign-in could not start, otherwise null. */
 export async function signInWithDiscord(next?: string | null): Promise<string | null> {
+  if (!isSupabaseConfigured()) return "Вход временно недоступен: backend не настроен.";
   rememberNext(next);
   const { error } = await supabase.auth.signInWithOAuth({
     provider: "discord",
@@ -77,6 +88,10 @@ export function useSignOut() {
   const navigate = useNavigate();
 
   return async () => {
+    if (!isSupabaseConfigured()) {
+      await navigate({ to: "/auth", replace: true });
+      return;
+    }
     await queryClient.cancelQueries();
     queryClient.clear();
     await supabase.auth.signOut();

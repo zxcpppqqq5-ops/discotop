@@ -11,7 +11,7 @@ import {
 } from "@tanstack/react-router";
 import { useEffect, type ReactNode } from "react";
 
-import { takeNext, useSession } from "@/lib/auth";
+import { isSupabaseConfigured, takeNext, useSession } from "@/lib/auth";
 import { Toaster } from "@/components/ui/sonner";
 import { supabase } from "@/integrations/supabase/client";
 import appCss from "../styles.css?url";
@@ -129,6 +129,7 @@ function RootComponent() {
   const router = useRouter();
 
   useEffect(() => {
+    if (!isSupabaseConfigured()) return;
     const {
       data: { subscription },
     } = supabase.auth.onAuthStateChange((event) => {
