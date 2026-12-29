@@ -91,47 +91,31 @@ export function parseServerProfile(html: string, server: DiscordServer): Discord
   return { ...server, description, iconUrl: icon ?? server.iconUrl, bannerUrl: banner ?? server.bannerUrl };
 }
 
-async function withDirectoryDetails(server: DiscordServer): Promise<DiscordServer> {
-  try {
-    const response = await fetch(`${DIRECTORY_ORIGIN}/server/${server.id}`, {
-      headers: { Accept: "text/html" },
-      redirect: "manual",
-      signal: AbortSignal.timeout(10000),
-    });
-    return response.ok ? parseServerProfile(await response.text(), server) : server;
-  } catch (error) {
-    console.warn(`Directory profile lookup failed for ${server.id}:`, error);
-    return server;
-  }
-}
-
 export async function fetchDiscordServerPage(page: number, query: string): Promise<DiscordServerPage> {
   const searches = query ? [query] : COMMUNITY_SEARCHES;
-  const directories = await Promise.all(searches.map(async (search) => {
-    const response = await fetch(buildDirectoryUrl(page, search), {
-      headers: { Accept: "text/html" },
-      redirect: "manual",
-      signal: AbortSignal.timeout(15000),
-    });
-    if (!response.ok) {
-      console.error(`Disdex directory request failed [${response.status}]`);
-      throw new Error("Не удалось загрузить сообщества. Попробуйте ещё раз.");
-    }
-    return parseDirectoryHtml(await response.text());
-  }));
+  const directories: DiscordServerPage[] = [];
+  for (let offset = 0; offset < searches.length; offset += 2) {
+    const batch = await Promise.all(searches.slice(offset, offset + 2).map(async (search) => {
+      const response = await fetch(buildDirectoryUrl(page, search), {
+        headers: { Accept: "text/html" },
+        redirect: "manual",
+        signal: AbortSignal.timeout(15000),
+      });
+      if (!response.ok) {
+        console.error(`Disdex directory request failed [${response.status}]`);
+        throw new Error("Не удалось загрузить сообщества. Попробуйте ещё раз.");
+      }
+      return parseDirectoryHtml(await response.text());
+    }));
+    directories.push(...batch);
+  }
 
   const unique = new Map(directories.flatMap((directory) => directory.servers)
     .filter((server) => !isRobloxServer(server))
     .map((server) => [server.id, server]));
-  const candidates = Array.from(unique.values());
-  const servers: DiscordServer[] = [];
-  // Bound public profile lookups; no Discord API calls are needed for directory metadata.
-  for (let offset = 0; offset < candidates.length; offset += 6) {
-    const detailed = await Promise.all(candidates.slice(offset, offset + 6).map(withDirectoryDetails));
-    servers.push(...detailed.filter((server) =>
-      server.members >= 500 && isCommunityServer(server) && isCisServer(server),
-    ));
-  }
+  const servers = Array.from(unique.values()).filter((server) =>
+    server.members >= 500 && isCommunityServer(server) && isCisServer(server),
+  );
   servers.sort((a, b) => b.members - a.members);
   return { servers, page, query, hasNext: directories.some((directory) => directory.hasNext) };
 }
