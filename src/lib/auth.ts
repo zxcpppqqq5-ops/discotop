@@ -45,10 +45,11 @@ export function takeNext(): string | null {
 export const sessionQueryOptions = queryOptions({
   queryKey: ["auth", "session"],
   queryFn: async () => {
-    if (!isSupabaseConfigured()) return null;
-    return (await supabase.auth.getSession()).data.session;
+    const response = await fetch("/api/auth/session", { credentials: "same-origin" });
+    if (!response.ok) return null;
+    return await response.json() as { user?: unknown } | null;
   },
-  enabled: typeof window !== "undefined" && isSupabaseConfigured(),
+  enabled: typeof window !== "undefined",
   staleTime: Infinity,
   gcTime: Infinity,
 });
@@ -60,16 +61,9 @@ export function useSession() {
 export function useProfile(userId: string | undefined) {
   return useQuery({
     queryKey: ["auth", "profile", userId],
-    enabled: Boolean(userId) && typeof window !== "undefined" && isSupabaseConfigured(),
+    enabled: false,
     queryFn: async () => {
-      if (!userId || !isSupabaseConfigured()) return null;
-      const { data, error } = await supabase
-        .from("profiles")
-        .select("display_name, avatar_url, email")
-        .eq("user_id", userId)
-        .maybeSingle();
-      if (error) throw error;
-      return data;
+      return null;
     },
     staleTime: Infinity,
   });
@@ -77,15 +71,9 @@ export function useProfile(userId: string | undefined) {
 
 /** Returns an error message when sign-in could not start, otherwise null. */
 export async function signInWithDiscord(next?: string | null): Promise<string | null> {
-  if (!isSupabaseConfigured()) return "Вход временно недоступен: backend не настроен.";
   rememberNext(next);
-  const { error } = await supabase.auth.signInWithOAuth({
-    provider: "discord",
-    options: {
-      redirectTo: new URL("/auth", window.location.origin).toString(),
-    },
-  });
-  return error?.message || null;
+  window.location.assign("/auth/discord");
+  return null;
 }
 
 export function useSignOut() {
@@ -93,13 +81,9 @@ export function useSignOut() {
   const navigate = useNavigate();
 
   return async () => {
-    if (!isSupabaseConfigured()) {
-      await navigate({ to: "/auth", replace: true });
-      return;
-    }
     await queryClient.cancelQueries();
     queryClient.clear();
-    await supabase.auth.signOut();
+    await fetch("/api/auth/logout", { method: "POST", credentials: "same-origin" });
     await navigate({ to: "/auth", replace: true });
   };
 }

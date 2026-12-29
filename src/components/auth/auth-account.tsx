@@ -43,12 +43,14 @@ export function AuthAccount() {
   const name =
     profile?.display_name ??
     metaString(user.user_metadata, "full_name") ??
+    user.username ??
     user.email ??
     "Пользователь";
   const avatar =
     profile?.avatar_url ??
     metaString(user.user_metadata, "avatar_url") ??
-    metaString(user.user_metadata, "picture");
+    metaString(user.user_metadata, "picture") ??
+    user.avatarUrl;
 
   return (
     <div className="flex items-center gap-2">

@@ -1,19 +1,10 @@
-import { beforeEach, describe, expect, it, vi } from "vitest";
-
-const { signInWithOAuthMock } = vi.hoisted(() => ({
-  signInWithOAuthMock: vi.fn(),
-}));
-
-vi.mock("@/integrations/supabase/client", () => ({
-  supabase: { auth: { signInWithOAuth: signInWithOAuthMock } },
-}));
+import { beforeEach, describe, expect, it } from "vitest";
 
 import { sanitizeNext, signInWithDiscord } from "@/lib/auth";
 import { DISCORD_INVITE_URL } from "@/lib/discord";
 
 beforeEach(() => {
   sessionStorage.clear();
-  signInWithOAuthMock.mockReset().mockResolvedValue({ error: null });
 });
 
 describe("return path after sign-in", () => {
@@ -34,19 +25,7 @@ describe("return path after sign-in", () => {
 describe("Discord sign-in", () => {
   it("starts Discord OAuth and remembers the return path", async () => {
     expect(await signInWithDiscord("/catalog")).toBeNull();
-    expect(signInWithOAuthMock).toHaveBeenCalledWith({
-      provider: "discord",
-      options: { redirectTo: `${window.location.origin}/auth` },
-    });
     expect(sessionStorage.getItem("discoTop.next")).toBe("/catalog");
-  });
-
-  it("returns provider errors for display", async () => {
-    signInWithOAuthMock.mockResolvedValueOnce({
-      error: { message: "Discord provider is not enabled" },
-    });
-
-    expect(await signInWithDiscord()).toBe("Discord provider is not enabled");
   });
 });
 
