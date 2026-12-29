@@ -1,12 +1,17 @@
 import { createFileRoute } from "@tanstack/react-router";
 import { useState } from "react";
-import { Newspaper, Trophy, Check, X } from "lucide-react";
-import voiceArt from "@/assets/features/voice.png.asset.json";
-import avatarsArt from "@/assets/features/avatars.png.asset.json";
-import namesArt from "@/assets/features/names.png.asset.json";
-import messagesArt from "@/assets/features/messages.png.asset.json";
-import friendsArt from "@/assets/features/friends.png.asset.json";
-import statisticsArt from "@/assets/features/statistics.png.asset.json";
+import {
+  ChartNoAxesCombined,
+  Check,
+  MessageSquare,
+  Mic,
+  Newspaper,
+  Tag,
+  Trophy,
+  UserRound,
+  Users,
+  X,
+} from "lucide-react";
 
 import { AuthAccount } from "@/components/auth/auth-account";
 import { ServerDirectory } from "@/components/servers/server-directory";
@@ -30,12 +35,12 @@ export const Route = createFileRoute("/")({
 });
 
 const features = [
-  { art: voiceArt, title: "Голосовые каналы", text: "Вход и выход, стримы, камера, мут и размут — вся голосовая активность в одной ленте." },
-  { art: avatarsArt, title: "История аватаров", text: "Сервис хранит историю изменения аватаров пользователей." },
-  { art: namesArt, title: "История ников", text: "Серверные и глобальные ники — вся история изменений." },
-  { art: messagesArt, title: "Удалённые сообщения", text: "Поиск по истории публичных серверов с фильтрами по дате и типу." },
-  { art: friendsArt, title: "Общие друзья", text: "Алгоритм находит, с кем чаще всего общается пользователь, и строит топ." },
-  { art: statisticsArt, title: "Статистика серверов", text: "График онлайна сервера и динамика активности участников." },
+  { icon: Mic, title: "Голосовые каналы", text: "Вход и выход, стримы, камера, мут и размут — вся голосовая активность в одной ленте." },
+  { icon: UserRound, title: "История аватаров", text: "Сервис хранит историю изменения аватаров пользователей." },
+  { icon: Tag, title: "История ников", text: "Серверные и глобальные ники — вся история изменений." },
+  { icon: MessageSquare, title: "Удалённые сообщения", text: "Поиск по истории публичных серверов с фильтрами по дате и типу." },
+  { icon: Users, title: "Общие друзья", text: "Алгоритм находит, с кем чаще всего общается пользователь, и строит топ." },
+  { icon: ChartNoAxesCombined, title: "Статистика серверов", text: "График онлайна сервера и динамика активности участников." },
 ];
 
 const highlights = [
@@ -97,7 +102,7 @@ function Index() {
         {features.map((f) => (
           <div key={f.title} className="feature-card card-glass p-6">
             <div className="feature-icon flex h-44 items-center justify-center">
-              <img src={f.art.url} alt="" className="h-36 w-36 object-contain" width={144} height={144} />
+              <f.icon className="h-20 w-20 text-primary" strokeWidth={1.5} aria-hidden="true" />
             </div>
             <h3 className="mt-4 text-lg font-semibold">{f.title}</h3>
             <p className="mt-2 text-sm text-muted-foreground">{f.text}</p>
