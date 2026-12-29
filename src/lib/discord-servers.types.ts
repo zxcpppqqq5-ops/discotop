@@ -4,6 +4,7 @@ export type DiscordServer = {
   description: string;
   iconUrl: string;
   bannerUrl: string | null;
+  inviteSplashUrl: string | null;
   inviteUrl: string | null;
   members: number;
   online: number;

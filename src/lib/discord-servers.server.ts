@@ -3,6 +3,7 @@ import type { DiscordServer, DiscordServerPage } from "./discord-servers.types";
 
 const DIRECTORY_ORIGIN = "https://disdex.io";
 const DISCORD_CDN = "https://cdn.discordapp.com";
+const DISCORD_API = "https://discord.com/api/v10";
 const COMMUNITY_SEARCHES = ["общение", "знакомства", "тиммейт", "СНГ", "русский"];
 const ROBLOX_TOPIC = /roblox|роблокс|\brbx\b|rbxfail|blox\s*fruits|bloxstrap|brainrot|adopt\s*me|grow\s*a\s*garden|murder\s*mystery\s*2|pet\s*simulator|dress\s*to\s*impress|brookhaven|robzi|ро[бб]зи/i;
 const COMMUNITY_TOPIC = /общени|общать|пообщ|знакомств|друз[ьяе]|друж|тим[м]?ейт|напарник|соигрок|поиск.{0,20}(команд|игрок)|\b(social|chatting|hangout|hang\s*out|voice\s*chat|friends?|friendship|dating|lfg|teammates?)\b|looking\s+for\s+(a\s+)?(group|team)|find\s+(new\s+)?friends/i;
@@ -62,6 +63,7 @@ export function parseDirectoryHtml(html: string) {
       description: row.querySelector('td[data-col="traits"]')?.textContent.trim() ?? "",
       iconUrl: iconUrl.toString(),
       bannerUrl: null,
+      inviteSplashUrl: null,
       inviteUrl,
       members,
       online: parseCount(row.querySelector('td[data-col="online"]')?.textContent),
@@ -117,5 +119,31 @@ export async function fetchDiscordServerPage(page: number, query: string): Promi
     server.members >= 500 && isCommunityServer(server) && isCisServer(server),
   );
   servers.sort((a, b) => b.members - a.members);
+  const candidates = servers.filter((server) => server.inviteUrl).slice(0, 6);
+  for (let offset = 0; offset < candidates.length; offset += 3) {
+    const enriched = await Promise.all(candidates.slice(offset, offset + 3).map(async (server) => {
+      try {
+        const code = server.inviteUrl?.match(/(?:discord\.gg\/|discord(?:app)?\.com\/invite\/)([A-Za-z0-9_-]+)/)?.[1];
+        if (!code) return server;
+        const response = await fetch(`${DISCORD_API}/invites/${encodeURIComponent(code)}?with_counts=true&with_expiration=true`, {
+          headers: { Accept: "application/json" },
+          signal: AbortSignal.timeout(8000),
+        });
+        if (!response.ok) return server;
+        const invite = await response.json() as { guild?: { id?: string; splash?: string | null } };
+        const guildId = invite.guild?.id;
+        const splash = invite.guild?.splash;
+        if (!guildId || !splash) return server;
+        return { ...server, inviteSplashUrl: `${DISCORD_CDN}/splashes/${guildId}/${splash}.png?size=600` };
+      } catch (error) {
+        console.warn(`Discord invite lookup failed for ${server.id}:`, error);
+        return server;
+      }
+    }));
+    for (let index = 0; index < enriched.length; index++) {
+      const target = candidates[offset + index];
+      if (target) Object.assign(target, enriched[index]);
+    }
+  }
   return { servers, page, query, hasNext: directories.some((directory) => directory.hasNext) };
 }

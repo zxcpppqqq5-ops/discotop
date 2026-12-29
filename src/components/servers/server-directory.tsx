@@ -163,10 +163,10 @@ export function ServerDirectory() {
               <article key={server.id} className="card-glass flex overflow-hidden">
                 <div className="flex w-full flex-col">
                   <div className="h-32 w-full overflow-hidden bg-secondary">
-                    {server.bannerUrl ? (
+                    {server.inviteSplashUrl ?? server.bannerUrl ? (
                       <img
-                        src={server.bannerUrl}
-                        alt={`Баннер сервера ${server.name}`}
+                        src={(server.inviteSplashUrl ?? server.bannerUrl)!}
+                        alt={`Изображение приглашения сервера ${server.name}`}
                         className="h-full w-full object-cover"
                         width={1024}
                         height={256}
