@@ -1,0 +1,137 @@
+import { parse } from "node-html-parser";
+import type { DiscordServer, DiscordServerPage } from "./discord-servers.types";
+
+const DIRECTORY_ORIGIN = "https://disdex.io";
+const DISCORD_CDN = "https://cdn.discordapp.com";
+const COMMUNITY_SEARCHES = ["общение", "знакомства", "тиммейт", "СНГ", "русский"];
+const ROBLOX_TOPIC = /roblox|роблокс|\brbx\b|rbxfail|blox\s*fruits|bloxstrap|brainrot|adopt\s*me|grow\s*a\s*garden|murder\s*mystery\s*2|pet\s*simulator|dress\s*to\s*impress|brookhaven|robzi|ро[бб]зи/i;
+const COMMUNITY_TOPIC = /общени|общать|пообщ|знакомств|друз[ьяе]|друж|тим[м]?ейт|напарник|соигрок|поиск.{0,20}(команд|игрок)|\b(social|chatting|hangout|hang\s*out|voice\s*chat|friends?|friendship|dating|lfg|teammates?)\b|looking\s+for\s+(a\s+)?(group|team)|find\s+(new\s+)?friends/i;
+
+export function isRobloxServer(server: Pick<DiscordServer, "name" | "description">) {
+  return ROBLOX_TOPIC.test(`${server.name} ${server.description}`);
+}
+
+export function isCommunityServer(server: Pick<DiscordServer, "name" | "description">) {
+  return !isRobloxServer(server) && COMMUNITY_TOPIC.test(`${server.name} ${server.description}`);
+}
+
+export function isCisServer(server: Pick<DiscordServer, "name" | "description">) {
+  return /[\u0400-\u04FF]/.test(`${server.name} ${server.description}`);
+}
+
+export function buildDirectoryUrl(page: number, query: string) {
+  const params = new URLSearchParams({
+    from_members: "500",
+    nsfw: "exclude",
+    sort: "members_desc",
+    page: String(page),
+  });
+  if (query) params.set("q", query);
+  return `${DIRECTORY_ORIGIN}/servers?${params.toString()}`;
+}
+
+function parseCount(value: string | undefined) {
+  return Number(value?.replace(/[^0-9]/g, "") ?? 0) || 0;
+}
+
+function safeUrl(value: string | undefined, prefix: string) {
+  return value?.startsWith(prefix) ? value : null;
+}
+
+export function parseDirectoryHtml(html: string) {
+  const root = parse(html);
+  const rows = Array.from(root.querySelectorAll("tbody tr"));
+  const servers = rows.flatMap((row) => {
+    const link = row.querySelector('a.row-link[href^="/server/"]');
+    const id = link?.getAttribute("href")?.match(/^\/server\/(\d+)$/)?.[1];
+    const name = link?.textContent.trim();
+    if (!id || !name) return [];
+
+    const members = parseCount(row.querySelector('td[data-col="members"]')?.textContent);
+    if (members < 500) return [];
+
+    const rawIcon = safeUrl(row.querySelector("td.icon-cell img")?.getAttribute("src"), `${DISCORD_CDN}/icons/`);
+    if (!rawIcon) return [];
+    const iconUrl = new URL(rawIcon);
+    iconUrl.searchParams.set("size", "256");
+
+    const inviteUrl = safeUrl(row.querySelector("td.invite-cell a[href]")?.getAttribute("href"), "https://discord");
+    return [{
+      id,
+      name,
+      description: row.querySelector('td[data-col="traits"]')?.textContent.trim() ?? "",
+      iconUrl: iconUrl.toString(),
+      bannerUrl: null,
+      inviteUrl,
+      members,
+      online: parseCount(row.querySelector('td[data-col="online"]')?.textContent),
+      likes: 0,
+      dislikes: 0,
+    } satisfies DiscordServer];
+  });
+
+  const hasNext = Array.from(root.querySelectorAll("a[href]")).some((anchor) =>
+    anchor.textContent.trim().toLowerCase() === "next" && anchor.getAttribute("href")?.includes("page="),
+  );
+  return { servers, hasNext };
+}
+
+export function parseServerProfile(html: string, server: DiscordServer): DiscordServer {
+  const root = parse(html);
+  let description = server.description;
+  for (const script of root.querySelectorAll('script[type="application/ld+json"]')) {
+    try {
+      const data = JSON.parse(script.textContent) as { mainEntity?: { description?: unknown } };
+      if (typeof data.mainEntity?.description === "string") description = data.mainEntity.description;
+    } catch { /* Ignore malformed third-party structured metadata. */ }
+  }
+  const icon = safeUrl(root.querySelector("img.icon-lg")?.getAttribute("src"), `${DISCORD_CDN}/icons/${server.id}/`);
+  const banner = root.querySelectorAll("img").map((image) => image.getAttribute("src"))
+    .find((url) => url?.startsWith(`${DISCORD_CDN}/banners/${server.id}/`) || url?.startsWith(`${DISCORD_CDN}/splashes/${server.id}/`));
+  return { ...server, description, iconUrl: icon ?? server.iconUrl, bannerUrl: banner ?? server.bannerUrl };
+}
+
+async function withDirectoryDetails(server: DiscordServer): Promise<DiscordServer> {
+  try {
+    const response = await fetch(`${DIRECTORY_ORIGIN}/server/${server.id}`, {
+      headers: { Accept: "text/html" },
+      redirect: "manual",
+      signal: AbortSignal.timeout(10000),
+    });
+    return response.ok ? parseServerProfile(await response.text(), server) : server;
+  } catch (error) {
+    console.warn(`Directory profile lookup failed for ${server.id}:`, error);
+    return server;
+  }
+}
+
+export async function fetchDiscordServerPage(page: number, query: string): Promise<DiscordServerPage> {
+  const searches = query ? [query] : COMMUNITY_SEARCHES;
+  const directories = await Promise.all(searches.map(async (search) => {
+    const response = await fetch(buildDirectoryUrl(page, search), {
+      headers: { Accept: "text/html" },
+      redirect: "manual",
+      signal: AbortSignal.timeout(15000),
+    });
+    if (!response.ok) {
+      console.error(`Disdex directory request failed [${response.status}]`);
+      throw new Error("Не удалось загрузить сообщества. Попробуйте ещё раз.");
+    }
+    return parseDirectoryHtml(await response.text());
+  }));
+
+  const unique = new Map(directories.flatMap((directory) => directory.servers)
+    .filter((server) => !isRobloxServer(server))
+    .map((server) => [server.id, server]));
+  const candidates = Array.from(unique.values());
+  const servers: DiscordServer[] = [];
+  // Bound public profile lookups; no Discord API calls are needed for directory metadata.
+  for (let offset = 0; offset < candidates.length; offset += 6) {
+    const detailed = await Promise.all(candidates.slice(offset, offset + 6).map(withDirectoryDetails));
+    servers.push(...detailed.filter((server) =>
+      server.members >= 500 && isCommunityServer(server) && isCisServer(server),
+    ));
+  }
+  servers.sort((a, b) => b.members - a.members);
+  return { servers, page, query, hasNext: directories.some((directory) => directory.hasNext) };
+}
