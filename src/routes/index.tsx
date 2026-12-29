@@ -19,9 +19,9 @@ export const Route = createFileRoute("/")({
   head: () => ({
     meta: [
       { title: "discoTop — статистика и топ Discord серверов" },
-      { name: "description", content: "discoTop: отслеживайте статистику Discord серверов, активность участников и голосовой онлайн в реальном времени." },
+      { name: "description", content: "Каталог русскоязычных Discord-сообществ, последние новости платформы и актуальные рейтинги серверов." },
       { property: "og:title", content: "discoTop — топ Discord серверов" },
-      { property: "og:description", content: "Статистика серверов, голосовой онлайн и активность участников Discord." },
+      { property: "og:description", content: "Каталог русскоязычных Discord-сообществ, последние новости платформы и актуальные рейтинги серверов." },
       { property: "og:type", content: "website" },
       { name: "twitter:card", content: "summary_large_image" },
     ],
@@ -71,11 +71,10 @@ function Index() {
 
       <section className="mx-auto max-w-5xl px-6 pb-16 pt-8 text-center md:pt-10">
         <h1 className="font-display text-3xl font-extrabold leading-tight md:text-[44px]">
-          disco<span className="text-gradient">Top</span>:<br />
-          новости и сообщества СНГ
+          disco<span className="text-gradient">Top</span> — всё о Discord в СНГ
         </h1>
         <p className="mx-auto mt-3 max-w-2xl text-sm text-muted-foreground md:text-base">
-          Каталог СНГ-сообществ, обновления Discord и рейтинги серверов.
+          Каталог русскоязычных Discord-сообществ, последние новости платформы и актуальные рейтинги серверов.
         </p>
         <div className="mx-auto mt-7 grid max-w-3xl gap-3 text-left sm:grid-cols-2">
           {highlights.map(({ icon: Icon, title, text, iconClass }) => (
