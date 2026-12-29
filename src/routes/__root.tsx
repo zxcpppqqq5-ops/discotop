@@ -11,9 +11,8 @@ import {
 } from "@tanstack/react-router";
 import { useEffect, type ReactNode } from "react";
 
-import { isSupabaseConfigured, takeNext, useSession } from "@/lib/auth";
+import { takeNext, useSession } from "@/lib/auth";
 import { Toaster } from "@/components/ui/sonner";
-import { supabase } from "@/integrations/supabase/client";
 import appCss from "../styles.css?url";
 import { reportLovableError } from "../lib/lovable-error-reporting";
 
@@ -126,24 +125,6 @@ function RootShell({ children }: { children: ReactNode }) {
 
 function RootComponent() {
   const { queryClient } = Route.useRouteContext();
-  const router = useRouter();
-
-  useEffect(() => {
-    if (!isSupabaseConfigured()) return;
-    const {
-      data: { subscription },
-    } = supabase.auth.onAuthStateChange((event) => {
-      if (event !== "SIGNED_IN" && event !== "SIGNED_OUT" && event !== "USER_UPDATED") return;
-      router.invalidate();
-      // A full cache invalidate on SIGNED_OUT would refetch protected data with no session.
-      if (event === "SIGNED_OUT") {
-        queryClient.invalidateQueries({ queryKey: ["auth", "session"] });
-        return;
-      }
-      queryClient.invalidateQueries();
-    });
-    return () => subscription.unsubscribe();
-  }, [queryClient, router]);
 
   return (
     <QueryClientProvider client={queryClient}>
