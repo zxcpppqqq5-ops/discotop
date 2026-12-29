@@ -5,10 +5,15 @@ import { supabase } from "@/integrations/supabase/client";
 const NEXT_KEY = "discoTop.next";
 
 export function isSupabaseConfigured(): boolean {
-  return Boolean(
-    import.meta.env["VITE_SUPABASE_URL"] &&
-      import.meta.env["VITE_SUPABASE_PUBLISHABLE_KEY"],
-  );
+  const url =
+    import.meta.env["VITE_SUPABASE_URL"] ??
+    (typeof process !== "undefined" ? process.env["SUPABASE_URL"] : undefined);
+  const key =
+    import.meta.env["VITE_SUPABASE_PUBLISHABLE_KEY"] ??
+    (typeof process !== "undefined"
+      ? process.env["SUPABASE_PUBLISHABLE_KEY"]
+      : undefined);
+  return Boolean(url && key);
 }
 
 /** Keep only same-origin relative paths, so a sign-in link can never send the user off-site. */
