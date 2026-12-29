@@ -116,12 +116,12 @@ export async function fetchDiscordServerPage(page: number, query: string): Promi
     .filter((server) => !isRobloxServer(server))
     .map((server) => [server.id, server]));
   const servers = Array.from(unique.values()).filter((server) =>
-    server.members >= 500 && isCommunityServer(server) && isCisServer(server),
+    server.members >= 500 && isCisServer(server) && server.inviteUrl,
   );
   servers.sort((a, b) => b.members - a.members);
-  const candidates = servers.filter((server) => server.inviteUrl).slice(0, 6);
-  for (let offset = 0; offset < candidates.length; offset += 3) {
-    const enriched = await Promise.all(candidates.slice(offset, offset + 3).map(async (server) => {
+  const candidates = servers.filter((server) => server.inviteUrl).slice(0, 12);
+  for (let offset = 0; offset < candidates.length; offset += 2) {
+    const enriched = await Promise.all(candidates.slice(offset, offset + 2).map(async (server) => {
       try {
         const code = server.inviteUrl?.match(/(?:discord\.gg\/|discord(?:app)?\.com\/invite\/)([A-Za-z0-9_-]+)/)?.[1];
         if (!code) return server;
@@ -145,5 +145,6 @@ export async function fetchDiscordServerPage(page: number, query: string): Promi
       if (target) Object.assign(target, enriched[index]);
     }
   }
-  return { servers, page, query, hasNext: directories.some((directory) => directory.hasNext) };
+  const withSplash = servers.filter((server) => server.inviteSplashUrl);
+  return { servers: withSplash, page, query, hasNext: directories.some((directory) => directory.hasNext) };
 }

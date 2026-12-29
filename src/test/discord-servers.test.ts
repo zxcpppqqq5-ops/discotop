@@ -84,7 +84,9 @@ describe("Discord server directory", () => {
       const url = typeof input === "string" ? input : input instanceof URL ? input.href : input.url;
       return url.startsWith("https://disdex.io/servers?")
         ? new Response(html, { status: 200 })
-        : new Response("", { status: 404 });
+        : new Response(JSON.stringify({
+            guild: { id: "1", splash: "test-splash" },
+          }), { status: 200, headers: { "content-type": "application/json" } });
     });
 
     try {
