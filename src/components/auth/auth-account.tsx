@@ -1,5 +1,5 @@
 import { Link } from "@tanstack/react-router";
-import { Bell, LogOut, Users } from "lucide-react";
+import { Bell, LogOut, UserRound, Users } from "lucide-react";
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import {
   DropdownMenu,
@@ -82,11 +82,14 @@ export function AuthAccount() {
         <DropdownMenuContent align="end" className="w-60">
           <DropdownMenuLabel className="font-normal">
             <span className="block truncate text-sm font-semibold">{name}</span>
-            {user.email ? (
-              <span className="block truncate text-xs text-muted-foreground">{user.email}</span>
-            ) : null}
           </DropdownMenuLabel>
           <DropdownMenuSeparator />
+          <DropdownMenuItem asChild className="gap-2">
+            <Link to="/auth">
+              <UserRound className="h-4 w-4" />
+              Профиль
+            </Link>
+          </DropdownMenuItem>
           <DropdownMenuItem asChild className="gap-2">
             <a href={DISCORD_INVITE_URL} target="_blank" rel="noreferrer noopener">
               <Users className="h-4 w-4" />
