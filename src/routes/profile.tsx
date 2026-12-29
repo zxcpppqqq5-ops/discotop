@@ -84,12 +84,15 @@ function ProfilePage() {
             </div>
 
             <div className="card-glass p-6">
-              <h2 className="text-lg font-bold">Активность</h2>
+              <h2 className="text-lg font-bold">Активность в discoTop</h2>
+              <p className="mt-2 text-sm text-muted-foreground">
+                Через Discord OAuth доступны только профиль и аватар. Данные о лайках, дизлайках и рейтинге пользователей пока не загружаются.
+              </p>
               <div className="mt-5 grid gap-3 sm:grid-cols-3">
                 {[
-                  { icon: Eye, label: "Просмотров", value: "0" },
-                  { icon: MessageSquare, label: "Сообщений", value: "0" },
-                  { icon: CalendarDays, label: "В дискоTop", value: "сегодня" },
+                  { icon: Eye, label: "Публичный профиль", value: "Активен" },
+                  { icon: MessageSquare, label: "Лайки", value: "Нет данных" },
+                  { icon: CalendarDays, label: "Рейтинг", value: "Нет данных" },
                 ].map(({ icon: Icon, label, value }) => (
                   <div key={label} className="rounded-xl border border-border bg-background/40 p-4">
                     <Icon className="h-5 w-5 text-primary" />
