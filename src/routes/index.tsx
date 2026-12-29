@@ -60,6 +60,12 @@ function Index() {
     <div className="min-h-screen">
       <header className="mx-auto flex max-w-6xl items-center justify-between px-6 py-5">
         <span className="font-display text-xl font-extrabold">disco<span className="text-gradient">Top</span></span>
+        <nav className="hidden items-center gap-7 text-sm font-medium md:flex" aria-label="Основная навигация">
+          <a href="/" className="text-foreground transition-colors hover:text-primary">Главная</a>
+          <a href="/#popular-servers" className="text-muted-foreground transition-colors hover:text-primary">Серверы</a>
+          <a href="/#features" className="text-muted-foreground transition-colors hover:text-primary">Функции</a>
+          <a href="/#server-search" className="text-muted-foreground transition-colors hover:text-primary">Поиск</a>
+        </nav>
         <AuthAccount />
       </header>
 
@@ -87,7 +93,7 @@ function Index() {
 
       <ServerDirectory />
 
-      <section className="mx-auto mt-24 grid max-w-6xl gap-5 px-6 sm:grid-cols-2 lg:grid-cols-3">
+      <section id="features" className="mx-auto mt-24 grid max-w-6xl gap-5 px-6 sm:grid-cols-2 lg:grid-cols-3">
         {features.map((f) => (
           <div key={f.title} className="feature-card card-glass p-6">
             <div className="feature-icon flex h-44 items-center justify-center">

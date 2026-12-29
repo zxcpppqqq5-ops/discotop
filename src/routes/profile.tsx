@@ -39,6 +39,12 @@ function ProfilePage() {
         <Link to="/" className="font-display text-xl font-extrabold">
           disco<span className="text-gradient">Top</span>
         </Link>
+        <nav className="hidden items-center gap-7 text-sm font-medium md:flex" aria-label="Основная навигация">
+          <Link to="/" className="text-muted-foreground transition-colors hover:text-primary">Главная</Link>
+          <Link to="/" hash="popular-servers" className="text-muted-foreground transition-colors hover:text-primary">Серверы</Link>
+          <Link to="/" hash="features" className="text-muted-foreground transition-colors hover:text-primary">Функции</Link>
+          <Link to="/" hash="server-search" className="text-muted-foreground transition-colors hover:text-primary">Поиск</Link>
+        </nav>
         <AuthAccount />
       </header>
 

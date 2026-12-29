@@ -71,6 +71,7 @@ export function ServerDirectory() {
       >
         <Search className="h-5 w-5 shrink-0 text-muted-foreground" />
         <input
+          id="server-search"
           value={searchInput}
           onChange={(event) => setSearchInput(event.target.value)}
           placeholder={searchMode === "name" ? "Название/ID сервера" : "Тег сервера"}
