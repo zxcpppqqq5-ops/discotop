@@ -85,7 +85,7 @@ export function AuthAccount() {
           </DropdownMenuLabel>
           <DropdownMenuSeparator />
           <DropdownMenuItem asChild className="gap-2">
-            <Link to="/auth">
+            <Link to="/profile">
               <UserRound className="h-4 w-4" />
               Профиль
             </Link>
